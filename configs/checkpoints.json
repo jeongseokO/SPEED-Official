@@ -1,0 +1,56 @@
+{
+  "full": {
+    "repo": "jeongseokoh/llama3.1_8b_sft-vanilla",
+    "revision": "d1ebe4379e08088e1f231e5df5283ba5f9074b6b",
+    "lower_layers": 32,
+    "bos_anchor": false
+  },
+  "k16": {
+    "repo": "jeongseokoh/llama3.1_8b_sft_SPEED-16",
+    "revision": "b0255c90a9fd870df9b1936457edb82b024ef801",
+    "lower_layers": 16,
+    "bos_anchor": false
+  },
+  "k16-bos": {
+    "repo": "jeongseokoh/llama3.1_8b_sft_SPEED-16-BoS",
+    "revision": "f129bb03480e992b473b16243453fab3cae9ac60",
+    "lower_layers": 16,
+    "bos_anchor": true
+  },
+  "k20": {
+    "repo": "jeongseokoh/llama3.1_8b_sft_SPEED-20",
+    "revision": "644d07524e95a60c7b56c6db663cfe93824321cd",
+    "lower_layers": 20,
+    "bos_anchor": false
+  },
+  "k20-bos": {
+    "repo": "jeongseokoh/llama3.1_8b_sft_SPEED-20-BoS",
+    "revision": "a6f3b16d61e20fd2e5711bb55dcb0c8489f4cd58",
+    "lower_layers": 20,
+    "bos_anchor": true
+  },
+  "k24": {
+    "repo": "jeongseokoh/llama3.1_8b_sft_SPEED-24",
+    "revision": "9f8d97217e61add6d88080ad29f83b008183fb0f",
+    "lower_layers": 24,
+    "bos_anchor": false
+  },
+  "k24-bos": {
+    "repo": "jeongseokoh/llama3.1_8b_sft_SPEED-24-BoS",
+    "revision": "47d8a4a9fbbc0f60fcd2816f7e33b3431da6e33d",
+    "lower_layers": 24,
+    "bos_anchor": true
+  },
+  "k28": {
+    "repo": "jeongseokoh/llama3.1_8b_sft_SPEED-28",
+    "revision": "5fd714a103c3afc9bb867030a9d71e4fb4d1730a",
+    "lower_layers": 28,
+    "bos_anchor": false
+  },
+  "k28-bos": {
+    "repo": "jeongseokoh/llama3.1_8b_sft_SPEED-28-BoS",
+    "revision": "f370a16609cc4d0b23ad0e7b627687b29b2c7d26",
+    "lower_layers": 28,
+    "bos_anchor": true
+  }
+}

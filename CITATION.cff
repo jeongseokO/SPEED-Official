@@ -1,0 +1,17 @@
+cff-version: 1.2.0
+message: "Please cite the paper when using SPEED."
+title: "Shallow Prefill, Deep Decoding: Efficient Long-Context Inference via Layer-Asymmetric KV Visibility"
+type: software
+authors:
+  - {family-names: Oh, given-names: Jungsuk}
+  - {family-names: Jeon, given-names: Hyeseo}
+  - {family-names: Ji, given-names: Hyunjune}
+  - {family-names: Kong, given-names: Kyongmin}
+  - {family-names: Lee, given-names: Jay-Yoon}
+url: "https://jeongseoko.github.io/research/speed/"
+repository-code: "https://github.com/jeongseokO/SPEED-Official"
+license: Apache-2.0
+identifiers:
+  - type: url
+    value: "https://arxiv.org/abs/2605.06105"
+    description: "Research paper"

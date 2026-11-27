@@ -1,0 +1,91 @@
+# Dependency source for scripts/setup_env.sh.
+# Run `bash scripts/setup_env.sh` from the repository root instead of installing
+# this file directly in a fresh environment. The setup wrapper installs the
+# matching CUDA 12.9 nvcc toolchain, the cu129 PyTorch stack, this file, the
+# patched local vLLM tree, and FlashAttention in the correct order.
+
+--extra-index-url https://download.pytorch.org/whl/cu129
+
+# Build tooling needed by the local patched vLLM package.
+cmake>=3.26.1
+ninja
+packaging>=24.2
+setuptools>=77.0.3,<80.0.0
+setuptools-scm>=8
+wheel
+jinja2>=3.1.6
+build
+
+# Core training / eval
+torch==2.11.0+cu129
+torchaudio==2.11.0+cu129
+torchvision==0.26.0+cu129
+# Keep the HF stack on the pre-5.x transformers API because vendored OLMES is
+# currently pinned to transformers<5.
+transformers==4.57.6
+datasets==3.6.0
+accelerate==1.13.0
+peft==0.19.1
+# Vendored open-instruct imports ray at module load time.
+ray[default]>=2.49.2
+huggingface_hub==0.36.2
+fsspec==2023.5.0
+safetensors
+tqdm
+
+# Metrics
+evaluate
+lm_eval==0.4.3
+sacrebleu
+bert-score
+
+# OLMES local eval runtime deps.
+omegaconf==2.4.0.dev3
+antlr4-python3-runtime==4.11
+boto3
+gradio-client
+pygsheets
+bitsandbytes
+langdetect
+immutabledict
+smart-open
+litellm==1.83.0
+tenacity
+tree-sitter==0.25.0
+tree-sitter-python
+statsmodels
+pytrec_eval
+spacy>3.8,<4
+emoji
+syllapy
+pymysql
+parameterized
+nltk==3.8.1
+
+# Optional (used by some scripts / logging)
+wandb==0.23.1
+deepspeed==0.19.0
+
+# Common utilities / notebooks
+# Patched vLLM pulls opencv-python-headless>=4.13, which requires numpy>=2 on
+# Python 3.12. Keep below mistral_common's numpy<2.4 and numba's numpy<2.5.
+numpy>=2,<2.4
+scipy
+pandas
+matplotlib
+scikit-learn
+seaborn
+pytest
+sentencepiece
+tokenizers>=0.22,<=0.23.0
+protobuf
+# Keep vLLM/CUTLASS CUDA Python bindings on the CUDA 12.9 line used by torch.
+cuda-python>=12.9,<13
+
+# Local installable packages.
+#
+# Do not add open-instruct or olmes here: their vendored pyproject metadata
+# still declares torch<2.10/numpy<2, which conflicts with the patched vLLM
+# requirement. Repository scripts add those source trees to PYTHONPATH.
+-e .
+-e ./vllm

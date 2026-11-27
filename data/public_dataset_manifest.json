@@ -1,0 +1,136 @@
+{
+  "format_version": "speed_public_dataset_manifest_v1",
+  "notes": [
+    "Public datasets are not redistributed in this repository unless represented by a small derived or auxiliary file.",
+    "The release pins checkpoint and dataset revisions in configs/checkpoints.json and scripts/paper.sh.",
+    "Check each upstream dataset license or terms of use before redistribution."
+  ],
+  "base_sft": {
+    "dataset": "allenai/tulu-3-sft-mixture",
+    "revision": "b14afda60f1bbebe55d5d2fa1e4df5042f97f8be",
+    "fraction": 0.2,
+    "seed": 123
+  },
+  "downstream_sft": [
+    {
+      "name": "filtered_teacher_docqa",
+      "included_file": "data/teacher_cache_overall.correct_only.all.q60000.r1.jsonl",
+      "metadata_file": "data/teacher_cache_overall.correct_only.all.q60000.r1.jsonl.meta.json",
+      "construction": "Filtered to correct teacher responses, all documents, max_questions=60000, max_responses_per_question=1.",
+      "access": "Fetch the Zenodo archive and extract from the root of this repository. See data/README.md.",
+      "redistribution": "Distributed on Zenodo."
+    },
+    {
+      "name": "math",
+      "default_envs": [
+        "NEMOTRON_MATH_DATASET",
+        "NEMOTRON_MATH_CONFIG",
+        "NEMOTRON_MATH_SPLITS"
+      ],
+      "access": "Downloaded by src/speed/prepare_task_downstream_sft.py through datasets.load_dataset.",
+      "redistribution": "Not included."
+    },
+    {
+      "name": "summary",
+      "default_envs": [
+        "CNNDM_TRAIN_DATASET",
+        "CNNDM_TRAIN_CONFIG",
+        "CNNDM_TRAIN_SPLIT"
+      ],
+      "access": "Downloaded by src/speed/prepare_task_downstream_sft.py through datasets.load_dataset.",
+      "redistribution": "Not included."
+    },
+    {
+      "name": "code",
+      "default_envs": [
+        "OPENCODE_TRAIN_DATASET"
+      ],
+      "access": "Downloaded by src/speed/prepare_task_downstream_sft.py through datasets.load_dataset.",
+      "redistribution": "Not included."
+    }
+  ],
+  "evaluation": [
+    {
+      "name": "general_olmes_tasks",
+      "envs": [
+        "OE_EVAL_TASKS",
+        "OE_EVAL_TASK_SUITE"
+      ],
+      "access": "Resolved by the vendored OLMES task registry at runtime.",
+      "redistribution": "Not included."
+    },
+    {
+      "name": "docqa_generation",
+      "datasets": [
+        "hotpotqa",
+        "nq",
+        "triviaqa"
+      ],
+      "envs": [
+        "HOTPOT_CONFIG",
+        "NQ_DATASET",
+        "TRIVIAQA_CONFIG"
+      ],
+      "access": "Downloaded through datasets.load_dataset at evaluation time.",
+      "redistribution": "Not included."
+    },
+    {
+      "name": "summary_generation",
+      "envs": [
+        "CNNDM_DATASET",
+        "CNNDM_CONFIG"
+      ],
+      "access": "Downloaded through datasets.load_dataset at evaluation time.",
+      "redistribution": "Not included."
+    },
+    {
+      "name": "long_context_sniah",
+      "envs": [
+        "SNIAH_DATASET"
+      ],
+      "access": "Downloaded through datasets.load_dataset or generated with src/speed/build_sniah_dataset.py.",
+      "redistribution": "Not included."
+    },
+    {
+      "name": "mathbench",
+      "envs": [
+        "MATHBENCH_DATA_DIR",
+        "MATHBENCH_DATA_URL",
+        "MATHBENCH_SAMPLE_SEED"
+      ],
+      "included_auxiliary_file": "data/mathbench_fewshot_solutions.seed1234.jsonl",
+      "access": "Downloaded from the official MathBench archive URL when MATHBENCH_DATA_DIR is unset.",
+      "redistribution": "Only deterministic few-shot auxiliary solutions are included."
+    },
+    {
+      "name": "omni_math",
+      "envs": [
+        "OMNI_MATH_DATASET",
+        "OMNI_MATH_CONFIG"
+      ],
+      "access": "Downloaded through datasets.load_dataset at evaluation time.",
+      "redistribution": "Not included."
+    },
+    {
+      "name": "bigcodebench",
+      "envs": [
+        "BIGCODEBENCH_DATASET"
+      ],
+      "access": "Downloaded through datasets.load_dataset at evaluation time.",
+      "redistribution": "Not included."
+    }
+  ],
+  "zenodo": {
+    "repository": "Zenodo",
+    "record_url": "https://zenodo.org/records/20057920",
+    "doi": "10.5281/zenodo.20057920",
+    "license": "CC-BY-4.0",
+    "creator_display": "Anonymous",
+    "archive": {
+      "filename": "data.zip",
+      "size_bytes": 102759871,
+      "checksum": "md5:3229a74dc3ce522de508c0e51be1b9a2",
+      "download_url": "https://zenodo.org/api/records/20057920/files/data.zip/content"
+    }
+  }
+}
