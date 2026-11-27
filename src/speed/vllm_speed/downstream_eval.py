@@ -11,11 +11,11 @@ import shutil
 import sys
 import time
 from pathlib import Path
-from transformers.models.auto.modeling_auto import MODEL_FOR_IMAGE_TEXT_TO_TEXT_MAPPING_NAMES
 from typing import Any
 
 import torch
 from transformers import AutoConfig, AutoModelForCausalLM, AutoTokenizer
+from transformers.models.auto.modeling_auto import MODEL_FOR_IMAGE_TEXT_TO_TEXT_MAPPING_NAMES
 
 from ..modeling.speed_modeling_common import normalize_lower_upper_position
 from ..speed_inference import _repo_has_pretrained_weights

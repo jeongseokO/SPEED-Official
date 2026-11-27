@@ -16,11 +16,11 @@ import sys
 import types
 from dataclasses import dataclass
 from pathlib import Path
-from transformers.models.auto.modeling_auto import MODEL_FOR_IMAGE_TEXT_TO_TEXT_MAPPING_NAMES
 from typing import Any, Iterable, Optional, Sequence
 
 import torch
 from transformers import AutoModelForCausalLM, AutoTokenizer
+from transformers.models.auto.modeling_auto import MODEL_FOR_IMAGE_TEXT_TO_TEXT_MAPPING_NAMES
 
 try:
     from .prompt_templates import build_prompt_parts, build_user_content

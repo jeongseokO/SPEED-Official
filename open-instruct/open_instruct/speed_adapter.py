@@ -3,12 +3,12 @@ from __future__ import annotations
 import importlib.util
 import sys
 from pathlib import Path
-from transformers.models.auto.modeling_auto import MODEL_FOR_IMAGE_TEXT_TO_TEXT_MAPPING_NAMES
 from typing import Any
 
 import torch
 from torch.utils.checkpoint import checkpoint as _activation_checkpoint
 from transformers import DataCollatorForSeq2Seq
+from transformers.models.auto.modeling_auto import MODEL_FOR_IMAGE_TEXT_TO_TEXT_MAPPING_NAMES
 
 from open_instruct import logger_utils
 

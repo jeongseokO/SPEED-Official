@@ -1,8 +1,8 @@
 cff-version: 1.2.0
 message: "Please cite the paper when using SPEED."
-title: "Shallow Prefill, Deep Decoding: Efficient Long-Context Inference via Layer-Asymmetric KV Visibility"
+title: &paper_title "Shallow Prefill, Deep Decoding: Efficient Long-Context Inference via Layer-Asymmetric KV Visibility"
 type: software
-authors:
+authors: &paper_authors
   - {family-names: Oh, given-names: Jungsuk}
   - {family-names: Jeon, given-names: Hyeseo}
   - {family-names: Ji, given-names: Hyunjune}
@@ -15,3 +15,12 @@ identifiers:
   - type: url
     value: "https://arxiv.org/abs/2605.06105"
     description: "Research paper"
+version: 1.0.0
+date-released: "2026-11-27"
+preferred-citation:
+  type: article
+  title: *paper_title
+  authors: *paper_authors
+  journal: arXiv
+  year: 2026
+  url: "https://arxiv.org/abs/2605.06105"

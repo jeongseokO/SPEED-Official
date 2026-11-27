@@ -31,6 +31,7 @@ cd "$root"
 source scripts/internal/release_env.sh
 export LOWER_UPPER_POSITION=share LOWER_LAYERS="$k" SPEED_UPPER_TARGETS="$targets" PREFILL_ATTN=causal
 export INFERENCE_MODE="$mode" INFERENCE_ENGINE=vllm VLLM_BATCH_SIZE=1 VLLM_DTYPE=bfloat16
+export VLLM_USE_FLASHINFER_SAMPLER=0
 export VLLM_USE_INSTALLED=0 VLLM_ENABLE_CHUNKED_PREFILL=0 VLLM_ENFORCE_EAGER=1
 export MODELING_FAMILY=llama BACKBONE_MODEL_NAME=meta-llama/Llama-3.1-8B
 if [[ $action == train || $action == adapt ]]; then

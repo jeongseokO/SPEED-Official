@@ -1,6 +1,6 @@
 # Reproducing SPEED
 
-Use [the paper](https://arxiv.org/html/2605.06105v1) for the definitions and the [machine-readable reference results](../results) for the published numbers. The primary comparison is **Full-IT versus IT-SPEED-24+BoS**. Both start from Llama-3.1-8B Base and receive the same instruction-tuning budget. Table 3 starts a separate experiment from Llama-3.1-8B-Instruct.
+The commands in this guide correspond to [release v1.0.0](https://github.com/jeongseokO/SPEED-Official/releases/tag/v1.0.0). Use [the paper](https://arxiv.org/html/2605.06105v1) for the definitions and the [machine-readable reference results](../results) for the published numbers. The primary comparison is **Full-IT versus IT-SPEED-24+BoS**. Both start from Llama-3.1-8B Base and receive the same instruction-tuning budget. Table 3 starts a separate experiment from Llama-3.1-8B-Instruct.
 
 ## 1. Inspect a request on CPU
 
@@ -17,7 +17,7 @@ The selected positions have two uses. For example, if the retained input positio
 
 ## 2. Build the runtime and load a checkpoint
 
-Use a Linux host, Conda, Git, a CUDA 12.9-capable NVIDIA driver, a compatible C++ compiler, and network access to the package and model registries. The installer creates the `speed` Conda environment with Python 3.12, PyTorch 2.11.0+cu129, Transformers 4.57.6 and the vendored vLLM CUDA sources. Allow disk space for native compilation, caches and approximately 16 GB per 8B checkpoint. Device memory requirements grow with the requested context. The paper used 95 GiB-class hardware for its 128K evaluation.
+Use a Linux host, Conda, Git, a CUDA 12.9-capable NVIDIA driver, a compatible C++ compiler, and network access to the package and model registries. The installer creates the `speed` Conda environment with Python 3.12, PyTorch 2.11.0+cu129, Transformers 4.57.6 and the vendored vLLM CUDA sources. Allow disk space for native compilation, caches and approximately 16 GB per 8B checkpoint. Device memory requirements grow with the requested context. The paper used 95 GiB-class hardware for its 128K evaluation. If you already have an environment named `speed`, give this installation its own name with `SPEED_CONDA_ENV=speed-paper bash scripts/setup_env.sh` and activate `speed-paper`.
 
 ~~~bash
 bash scripts/setup_env.sh
@@ -40,7 +40,7 @@ sbatch harness/commands/gpu_smoke.sbatch k24-bos
 sbatch harness/commands/gpu_smoke.sbatch full
 ~~~
 
-The last JSON record includes the generated text and token IDs. The smoke demo checks one deterministic request. Record the revision, GPU model, driver and software versions when comparing runs.
+The last JSON record includes the generated text and token IDs. With the default observatory question, a single-GPU smoke run produced “The answer is Tuesday.” for SPEED-24+BoS and “The observatory opens on Tuesday.” for Full-IT. The smoke demo checks one deterministic request. The release smoke used one RTX 4090, Ubuntu 22.04, PyTorch 2.11.0+cu129, the vendored vLLM Python runtime and [vLLM 0.20.2+cu129 native CUDA binaries](https://wheels.vllm.ai/0.20.2/cu129/vllm/). A clean checkout was also checked for editable-package metadata. A full CUDA compilation from an empty environment was not part of that smoke run. Record the revision, GPU model, driver and software versions when comparing runs.
 
 ## 3. Evaluate general capability · Tables 2 and 14
 
@@ -51,6 +51,8 @@ Start with one example on an allocated GPU. This only exercises the evaluation p
 ~~~bash
 OE_EVAL_TASKS='gsm8k::tulu' MAX_SAMPLES=1 bash scripts/paper.sh olmes k24-bos
 ~~~
+
+In a release smoke run this command selected GSM8K test item 1309. The reference answer was 2280 and SPEED-24+BoS produced 1880. The scorer recorded one instance with exact match 0. This checks that generation, answer extraction and scoring run end to end.
 
 Run the entire suite for each checkpoint with no sample limit. Set `SKIML_BASE_URL` and `SKIML_API_KEY_FILE` (or `SKIML_API_KEY`) for the SKI-ML Gateway before running the judge-backed task. It uses the `weighted_alpaca_eval_gpt4.1` annotator selected by `alpaca_eval_v3::tulu`. Without that access, `LOCAL_INCLUDE_ALPACA_EVAL=0` runs the local tasks. That yields a partial suite.
 
@@ -78,7 +80,7 @@ bash scripts/paper.sh bench full
 bash scripts/paper.sh bench k24-bos
 ~~~
 
-The runner writes repeat-level JSONL, CSV and mean/standard-deviation summaries beneath `benchmark_outputs/<preset>/`. The paper's TTFT is the time to the first token. TPOT measures time per subsequent token. Divide the Full latency by the SPEED latency for a speedup. For example, 22,898.60 / 17,199.90 = 1.33× at 128K. The paper's active KV includes the 128-token continuation. A vLLM reserved block pool, total device memory, or an analytical prompt-only KV estimate measures a different quantity. The [reference CSV](../results/tables15-17-efficiency.csv) includes the units and the latency standard deviations.
+The runner writes a JSONL record for each length and method (including `ttft_ms_runs` and `tpot_ms_runs`), CSV and mean/standard-deviation summaries beneath `benchmark_outputs/<preset>/`. The paper's TTFT is the time to the first token. TPOT measures time per subsequent token. Divide the Full latency by the SPEED latency for a speedup. For example, 22,898.60 / 17,199.90 = 1.33× at 128K. The paper's active KV includes the 128-token continuation. In vLLM output, `logical_active_kv_gib_estimate` counts the actual visible prompt positions and the fixed continuation at bf16 precision. This is a logical byte estimate. The engine reserves a larger block pool and its physical active-memory measurement is left empty. The [reference CSV](../results/tables15-17-efficiency.csv) includes the units and the latency standard deviations.
 
 ## 5. Repeat instruction tuning · Table 8
 
@@ -116,10 +118,14 @@ The training log prints the saved adapter under `TaskFT_models/`. Set `MODEL_DIR
 test -d "$MODEL_DIR" && DOWNSTREAM_DATASETS='hotpotqa triviaqa nq sniah' bash scripts/paper.sh downstream k24-bos
 ~~~
 
-Use the full-depth adapter with the `full` preset for its comparison row. The downstream runner records EM and F1 for the QA datasets and exact match for synthetic needle retrieval. Appendix B specifies the sampled splits, prompt budgets and seeds.
+Use the full-depth adapter with the `full` preset for its comparison row. The downstream runner records EM and F1 for the QA datasets and exact match for synthetic needle retrieval. Appendix B specifies the sampled splits, prompt budgets and seeds. The [Table 3 reference CSV](../results/table3-docqa.csv) includes the unadapted instruction model and all five adapter rows.
 
 ## Reading the implementation
 
 - The [Llama SPEED decoder](../vllm/vllm/model_executor/models/speed_llama.py) runs lower layers for all scheduled positions, gathers the selected positions at the cutoff, and runs upper layers only on those states.
 - The [request metadata](../vllm/vllm/v1/speed.py) maps a token's original position to an upper-layer slot. The [GPU runner](../vllm/vllm/v1/worker/gpu_model_runner.py) supplies the original position to RoPE and the packed slot to the KV cache.
 - The [OLMES task definitions](../olmes/oe_eval/configs/tasks.py), [data manifest](../data/public_dataset_manifest.json) and [paper](https://arxiv.org/html/2605.06105v1#A2) give the evaluation details and sources.
+
+## Other paper analyses
+
+The paper also reports the upper-layer attention ablation, a comparison with POP and SwiftKV at K=24, and layer-wise diagnostics from Full-IT. The paper-facing vLLM launcher covers the Full/SPEED cutoff sweep. The [benchmark source](../scripts/bench_speed_methods_1x3.py) retains the historical stage-aware baseline implementations, and the [diagnostic source](../scripts/tulu3dev_decode_layer_metrics.py) contains the original layer measurements. These secondary experiments have no end-to-end vLLM recipe in this release. See [Sections 5.1 and 5.3 and Appendices D–E](https://arxiv.org/html/2605.06105v1) for their reported conditions.

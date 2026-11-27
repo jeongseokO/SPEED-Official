@@ -60,7 +60,12 @@ for idx in range(torch.cuda.device_count()):
     if props.major >= 12 and torch_cuda < (12, 9):
         cuda_too_old.append(sm)
     if sm not in arch_list and compute not in arch_list:
-        unsupported.append(sm)
+        # A compatible lower-minor cubin or PTX can run on this GPU.
+        try:
+            (torch.ones(1, device=f"cuda:{idx}") + 1).cpu()
+        except RuntimeError as exc:
+            print(f"{label} CUDA probe failed for {sm}: {exc}", file=sys.stderr)
+            unsupported.append(sm)
 
 if cuda_too_old:
     uniq = ",".join(sorted(set(cuda_too_old)))

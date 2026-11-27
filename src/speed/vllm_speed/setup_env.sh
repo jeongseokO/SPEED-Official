@@ -19,7 +19,8 @@ resolve_speed_root() {
   return 1
 }
 
-SPEED_ROOT="$(resolve_speed_root)"
+readonly release_checkout="$(resolve_speed_root)"
+SPEED_ROOT="${release_checkout}"
 REPO_DIR="${SPEED_ROOT}"
 SCRIPT_DIR="${REPO_DIR}/scripts"
 export SPEED_ROOT REPO_DIR SCRIPT_DIR
@@ -137,6 +138,11 @@ fi
 set +u
 conda activate "${ENV_NAME}"
 set -u
+# An existing environment can have a hook pointing to a different checkout.
+export SPEED_ROOT="${release_checkout}" REPO_DIR="${release_checkout}" SCRIPT_DIR="${release_checkout}/scripts"
+export OPEN_INSTRUCT_DIR="${release_checkout}/open-instruct" OLMES_DIR="${release_checkout}/olmes"
+export PYTHONPATH="${release_checkout}/src:${release_checkout}/vllm:${release_checkout}/open-instruct:${release_checkout}/olmes${PYTHONPATH:+:${PYTHONPATH}}"
+cd "${release_checkout}"
 
 resolve_cuda_home() {
   local candidate nvcc_bin
@@ -612,7 +618,6 @@ export_cuda_home "$(resolve_cuda_home)"
 export TORCH_CUDA_ARCH_LIST
 export VLLM_VERSION_OVERRIDE="0.20.2rc1.dev140+${TORCH_LOCAL_VERSION}"
 echo "[setup_speed_env] TORCH_CUDA_ARCH_LIST=${TORCH_CUDA_ARCH_LIST}"
-install_build_tools
 remove_stale_vllm_cuda_artifacts
 export MAX_JOBS="${SPEED_VLLM_MAX_JOBS}"
 export NVCC_THREADS="${SPEED_VLLM_NVCC_THREADS}"

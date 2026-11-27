@@ -43,13 +43,23 @@ def main():
         tokenizer, model, architecture=architecture, lower_k=None if args.full else args.lower_k,
         allow_download=False,
     )
-    engine = LLM(model=model, tokenizer=tokenizer_path, hf_overrides=overrides,
-                 dtype="bfloat16", max_model_len=len(ids) + args.max_new_tokens,
-                 max_num_seqs=1, enable_prefix_caching=False, enforce_eager=True,
-                 enable_chunked_prefill=False, gpu_memory_utilization=0.8)
-    options = dict(temperature=0.0, max_tokens=args.max_new_tokens, seed=1234)
-    sampling = (SamplingParams(**options) if args.full else
-                make_speed_sampling_params(enc, lower_k=args.lower_k, position_mode="share", **options))
+    engine = LLM(
+        model=model, tokenizer=tokenizer_path, hf_overrides=overrides,
+        dtype="bfloat16", max_model_len=len(ids) + args.max_new_tokens,
+        max_num_seqs=1, enable_prefix_caching=False, enforce_eager=True,
+        enable_chunked_prefill=False, gpu_memory_utilization=0.8,
+    )
+    # The Full-IT tokenizer and its generation config can use different EOS
+    # IDs. Honor Llama's chat end-of-turn marker on both sides of the comparison.
+    end_of_turn = tokenizer.convert_tokens_to_ids("<|eot_id|>")
+    options = dict(temperature=0.0, max_tokens=args.max_new_tokens, seed=1234,
+                   stop_token_ids=[end_of_turn])
+    if args.full:
+        sampling = SamplingParams(**options)
+    else:
+        sampling = make_speed_sampling_params(
+            enc, lower_k=args.lower_k, position_mode="share", **options,
+        )
     result = engine.generate([{"prompt_token_ids": ids}], [sampling], use_tqdm=False)[0].outputs[0]
     print(json.dumps({"answer": result.text, "output_ids": list(result.token_ids)}, ensure_ascii=False))
 

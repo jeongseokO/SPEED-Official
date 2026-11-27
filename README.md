@@ -11,7 +11,7 @@ SPEED controls which layers can see a long prompt while a decoder writes its ans
 Start with this CPU example. It downloads the tokenizer and prints exactly which input positions reach the upper layers. Python 3.12 and Git are sufficient for this route.
 
 ~~~bash
-git clone https://github.com/jeongseokO/SPEED-Official.git
+git clone --branch v1.0.0 --depth 1 https://github.com/jeongseokO/SPEED-Official.git
 cd SPEED-Official
 python3.12 -m venv .venv-inspect
 source .venv-inspect/bin/activate

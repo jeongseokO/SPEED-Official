@@ -18,6 +18,7 @@ from __future__ import annotations
 
 import gc
 import contextlib
+import csv
 import importlib.util
 import json
 import math
@@ -125,10 +126,8 @@ def temporary_env(overrides: dict[str, str]):
 
 
 def set_cache_defaults() -> str:
-    cache_root = os.environ.get("SPEED_CACHE_ROOT") or os.environ.get("SPEED_CACHE_ROOT") or str(Path.home() / ".cache" / "speed")
+    cache_root = os.environ.get("SPEED_CACHE_ROOT") or str(Path.home() / ".cache" / "speed")
     os.environ.setdefault("SPEED_CACHE_ROOT", cache_root)
-    os.environ.setdefault("SPEED_CACHE_ROOT", cache_root)
-    os.environ.setdefault("SPEED_HOME", cache_root)
     os.environ.setdefault("SPEED_HOME", cache_root)
     hf_home = os.environ.get("HF_HOME") or f"{cache_root}/huggingface"
     os.environ.setdefault("HF_HOME", hf_home)
@@ -1731,7 +1730,7 @@ def vllm_timing(output, generated_tokens: int, batch_elapsed_s: float) -> dict[s
     tpot_s = math.nan
     if first_latency is not None and float(first_latency) >= 0:
         ttft_s = float(first_latency)
-    elif arrival is not None and first is not None:
+    elif arrival is not None and metric_value(metrics, "first_token_time") is not None:
         ttft_s = max(0.0, float(first) - float(arrival))
     if arrival is not None and metric_value(metrics, "finished_time") is not None:
         latency_s = max(0.0, float(finished) - float(arrival))
@@ -1782,6 +1781,8 @@ def timed_vllm_generate_once(
             **sampling_kwargs,
         )
         prompt_tokens = int(len(encodings[0].input_ids))
+        upper_prompt_tokens = int(encodings[0].upper_target_mask.sum())
+        lower_layers = method_keep_layers(method, model_info)
     else:
         input_ids = prompt_entry["input_ids"]
         prompt_token_ids = input_ids[0].detach().cpu().tolist()
@@ -1790,6 +1791,8 @@ def timed_vllm_generate_once(
             sampling_params_cls(**sampling_kwargs) for _ in range(batch_size)
         ]
         prompt_tokens = int(input_ids.shape[1])
+        upper_prompt_tokens = prompt_tokens
+        lower_layers = decoder_num_hidden_layers(model_info)
 
     reset_benchmark_environment()
     start = time.perf_counter()
@@ -1831,10 +1834,14 @@ def timed_vllm_generate_once(
         if total_s > 0 and total_generated_tokens > 0
         else math.nan
     )
-    per_request_kv_est_gb = estimate_prompt_kv_memory_gb(
-        model_info, method, prompt_entry, prompt_tokens
-    )
+    layers = decoder_num_hidden_layers(model_info)
+    bytes_per_slot = kv_bytes_per_token_per_layer(model_info)
+    prompt_slots = lower_layers * prompt_tokens + (layers - lower_layers) * upper_prompt_tokens
+    per_request_kv_est_gb = prompt_slots * bytes_per_slot / (1024 ** 3)
     prompt_kv_est_gb = per_request_kv_est_gb * batch_size
+    # Appendix D counts the logical KV footprint of the entire fixed continuation.
+    continuation_kv_gib = total_generated_tokens * layers * bytes_per_slot / (1024 ** 3)
+    logical_active_kv_gib = prompt_kv_est_gb + continuation_kv_gib
     ttft_flops = (
         estimate_ttft_flops(model_info, method, prompt_entry, prompt_tokens)
         * batch_size
@@ -1864,7 +1871,9 @@ def timed_vllm_generate_once(
         "tpot_ms": tpot_s * 1000.0 if math.isfinite(tpot_s) else math.nan,
         "decode_throughput_tok_s": float(1.0 / tpot_s) if tpot_s > 0 else math.nan,
         "output_throughput_tok_s": output_throughput_tok_s,
-        "active_kv_cache_memory_gb": prompt_kv_est_gb,
+        "active_kv_cache_memory_gb": logical_active_kv_gib,
+        "logical_active_kv_gib_estimate": logical_active_kv_gib,
+        "upper_prompt_tokens_per_request": upper_prompt_tokens,
         "measured_active_kv_cache_memory_gb": math.nan,
         "prompt_kv_memory_gb_est": prompt_kv_est_gb,
         "prompt_kv_memory_gb_est_per_request": per_request_kv_est_gb,
@@ -2435,9 +2444,19 @@ def mean_row(rows: list[dict[str, Any]]) -> dict[str, Any]:
 
 def save_outputs(rows: list[dict[str, Any]]) -> None:
     OUTPUT_DIR.mkdir(parents=True, exist_ok=True)
-    RESULT_JSONL.write_text("".join(json.dumps(row, ensure_ascii=False) + "\n" for row in rows), encoding="utf-8")
+    records = [
+        {key: None if isinstance(value, float) and not math.isfinite(value) else value
+         for key, value in row.items()}
+        for row in rows
+    ]
+    with RESULT_JSONL.open("w", encoding="utf-8") as stream:
+        for record in records:
+            stream.write(json.dumps(record, ensure_ascii=False, allow_nan=False) + "\n")
     if pd is None:
-        RESULT_CSV.write_text(json.dumps(rows, indent=2), encoding="utf-8")
+        with RESULT_CSV.open("w", encoding="utf-8", newline="") as stream:
+            writer = csv.DictWriter(stream, fieldnames=list(dict.fromkeys(k for r in records for k in r)))
+            writer.writeheader()
+            writer.writerows(records)
         return
     result_df = pd.DataFrame(rows)
     result_df.to_csv(RESULT_CSV, index=False)

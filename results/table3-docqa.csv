@@ -1,0 +1,7 @@
+initial_model_or_adapter,HotpotQA_EM,HotpotQA_F1,TriviaQA_EM,TriviaQA_F1,NQ_EM,NQ_F1,SNIAH_EM
+instruct,56.9,72.7,78.8,84.8,45.8,61.1,99.6
+full-lora,60.8,75.3,80.5,86.0,48.5,62.4,97.7
+k28-bos-lora,58.7,73.4,81.3,86.5,47.9,61.5,97.0
+k24-bos-lora,59.5,73.7,81.4,86.5,46.4,59.8,99.6
+k20-bos-lora,59.4,73.5,81.1,86.4,45.4,58.7,96.1
+k16-bos-lora,55.0,69.4,76.7,81.7,39.2,52.8,88.8
